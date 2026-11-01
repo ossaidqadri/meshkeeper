@@ -14,6 +14,31 @@ pub const max_frame = 1514;
 
 pub const Mac = [6]u8;
 
+/// "aa:bb:cc:dd:ee:ff"
+pub fn macText(m: Mac) [17]u8 {
+    const hex = std.fmt.bytesToHex(m, .lower);
+    var out: [17]u8 = @splat(':');
+    for (0..6) |i| out[i * 3 ..][0..2].* = hex[i * 2 ..][0..2].*;
+    return out;
+}
+
+/// "aa:bb:cc:dd:ee:ff", either case. For CLI arguments and sysfs.
+pub fn parseMacText(text: []const u8) ?Mac {
+    if (text.len != 17) return null;
+    var hex: [12]u8 = undefined;
+    for (0..6) |k| hex[k * 2 ..][0..2].* = text[k * 3 ..][0..2].*;
+    var mac: Mac = undefined;
+    _ = std.fmt.hexToBytes(&mac, &hex) catch return null;
+    return mac;
+}
+
+/// 12 hex digits, no colons: the state file form.
+pub fn parseMac(hex: []const u8) !Mac {
+    var m: Mac = undefined;
+    if ((try std.fmt.hexToBytes(&m, hex)).len != 6) return error.BadMac;
+    return m;
+}
+
 pub const MsgType = enum(u16) {
     topology_discovery = 0x0000,
     topology_notification = 0x0001,

@@ -230,7 +230,8 @@ pub fn main(init: std.process.Init) !void {
         if (fds[0].revents & posix.POLL.IN != 0) {
             while (sock.recv(&rx)) |frame| {
                 const f = cmdu.Frame.parse(frame) catch continue;
-                const secrets = try wsc.Secrets.random(io);
+                // Only an M1 needs keys; generating them for every frame wastes entropy.
+                const secrets: ?wsc.Secrets = if (f.msg_type == .ap_autoconfig_wsc) try wsc.Secrets.random(io) else null;
                 const reply = ctl.onFrame(f, now, &tx, secrets) catch |err| {
                     log.warn("frame {f} from {x}: {t}", .{ f.msg_type, f.src, err });
                     continue;
@@ -314,7 +315,7 @@ const PacketSocket = struct {
         const index_text = try Io.Dir.cwd().readFile(io, try std.fmt.bufPrint(&path_buf, "/sys/class/net/{s}/ifindex", .{ifname}), &buf);
         const ifindex = try std.fmt.parseInt(i32, std.mem.trim(u8, index_text, " \n"), 10);
         const mac_text = try Io.Dir.cwd().readFile(io, try std.fmt.bufPrint(&path_buf, "/sys/class/net/{s}/address", .{ifname}), &buf);
-        const mac = parseMacText(std.mem.trim(u8, mac_text, " \n")) orelse return error.BadMac;
+        const mac = cmdu.parseMacText(std.mem.trim(u8, mac_text, " \n")) orelse return error.BadMac;
 
         const rc = linux.socket(linux.AF.PACKET, linux.SOCK.RAW | linux.SOCK.CLOEXEC | linux.SOCK.NONBLOCK, proto_be);
         const fd: posix.fd_t = switch (linux.errno(rc)) {
@@ -403,7 +404,7 @@ const Event = union(enum) {
 };
 
 fn parseEvent(n: ubus.Subscriber.Notification) !?Event {
-    const sta = parseMacText(try n.data.string("address") orelse return null) orelse return null;
+    const sta = cmdu.parseMacText(try n.data.string("address") orelse return null) orelse return null;
     if (std.mem.eql(u8, n.method, "probe")) return .{ .probe = .{
         .sta = sta,
         .ifname = try n.data.string("ifname") orelse "",
@@ -485,7 +486,7 @@ fn blockOnce(io: Io, sock: PacketSocket, args: []const []const u8) !void {
 }
 
 fn macOrExit(text: []const u8) cmdu.Mac {
-    return parseMacText(text) orelse {
+    return cmdu.parseMacText(text) orelse {
         std.debug.print("not a MAC: {s}\n{s}", .{ text, usage });
         std.process.exit(2);
     };
@@ -494,16 +495,6 @@ fn macOrExit(text: []const u8) cmdu.Mac {
 fn dbmOutOfRange(text: []const u8) noreturn {
     std.debug.print("DBM is between -110 and 0, not {s}\n{s}", .{ text, usage });
     std.process.exit(2);
-}
-
-/// "aa:bb:cc:dd:ee:ff", either case.
-fn parseMacText(text: []const u8) ?cmdu.Mac {
-    if (text.len != 17) return null;
-    var hex: [12]u8 = undefined;
-    for (0..6) |k| hex[k * 2 ..][0..2].* = text[k * 3 ..][0..2].*;
-    var mac: cmdu.Mac = undefined;
-    _ = std.fmt.hexToBytes(&mac, &hex) catch return null;
-    return mac;
 }
 
 /// Lets clients see the router supports 802.11v (runtime only; a Wi-Fi reload
@@ -527,7 +518,7 @@ fn suggestMove(gpa: Allocator, bus: *ubus.Conn, s: Settings, observe: bool, b: c
     nr[10] = b.target.op_class;
     nr[11] = b.target.channel;
     nr[12] = 9;
-    const sta = controller.macText(b.sta);
+    const sta = cmdu.macText(b.sta);
     const neighbor = std.fmt.bytesToHex(nr, .lower);
     if (observe) {
         log.info("observe: would call {s} bss_transition_request for {s}, neighbor {s}", .{ obj, &sta, &neighbor });
@@ -558,7 +549,7 @@ fn parseClients(reply: ubus.List, bss: u8, out: []controller.LocalClient) !usize
     var n: usize = 0;
     while (try clients.next()) |e| {
         if (n == out.len) break;
-        const mac = parseMacText(e.name) orelse continue;
+        const mac = cmdu.parseMacText(e.name) orelse continue;
         const client = e.value.asList() orelse continue;
         const sig = try client.int("signal") orelse continue;
         // Extended Capabilities bit 19: BSS Transition (802.11v).
@@ -602,7 +593,7 @@ test "hostapd output as captured on the C6" {
 }
 
 fn openWps(gpa: Allocator, bus: *ubus.Conn, s: Settings, w: controller.WpsAction) void {
-    const sta = controller.macText(w.stale_station);
+    const sta = cmdu.macText(w.stale_station);
     const del = .{ .addr = &sta, .reason = 3, .deauth = true, .ban_time = 0 };
     for (s.hostapd_objects) |obj| if (bus.call(gpa, obj, "del_client", del)) |r| gpa.free(r) else |_| {};
     const obj = s.wps_object orelse {
@@ -697,7 +688,7 @@ fn localBss(gpa: Allocator, bus: *ubus.Conn, obj: []const u8) !controller.LocalB
     defer gpa.free(raw);
     const st: ubus.List = .{ .rest = raw };
     return .{
-        .bssid = parseMacText(try st.string("bssid") orelse "") orelse return error.BadBssid,
+        .bssid = cmdu.parseMacText(try st.string("bssid") orelse "") orelse return error.BadBssid,
         .band = .fromMhz(try uintField(u32, st, "freq")),
         .op_class = try uintField(u8, st, "op_class"),
         .channel = try uintField(u8, st, "channel"),

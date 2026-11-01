@@ -353,7 +353,7 @@ pub const Controller = struct {
     }
 
     /// Handles one received 1905 frame; returns a reply frame in `out`, if any.
-    pub fn onFrame(c: *Controller, f: cmdu.Frame, now: Ms, out: []u8, secrets: wsc.Secrets) !?[]const u8 {
+    pub fn onFrame(c: *Controller, f: cmdu.Frame, now: Ms, out: []u8, secrets: ?wsc.Secrets) !?[]const u8 {
         if (std.mem.eql(u8, &f.src, &c.cfg.al_mac)) return null;
         // Any 1905 device may ask, known agent or not (the AX12 asks every 20 s).
         if (f.msg_type == .higher_layer_query) {
@@ -508,7 +508,9 @@ pub const Controller = struct {
         }
     }
 
-    fn answerM1(c: *Controller, a: *Agent, f: cmdu.Frame, now: Ms, out: []u8, secrets: wsc.Secrets) !?[]const u8 {
+    fn answerM1(c: *Controller, a: *Agent, f: cmdu.Frame, now: Ms, out: []u8, secrets: ?wsc.Secrets) !?[]const u8 {
+        // Checked first: nothing below may change state for a reply we cannot build.
+        const keys = secrets orelse return null;
         const caps = f.find(.ap_radio_basic_caps) orelse return null;
         const m1_raw = f.find(.wsc) orelse return null;
         if (caps.len < 6) return null;
@@ -532,7 +534,7 @@ pub const Controller = struct {
         var m2_buf: [1024]u8 = undefined;
         var uuid: [16]u8 = @splat(0);
         uuid[0..6].* = c.cfg.al_mac;
-        const m2 = try wsc.buildM2(&m2_buf, m1, want, &uuid, secrets);
+        const m2 = try wsc.buildM2(&m2_buf, m1, want, &uuid, keys);
         r.applied = digestOf(want);
         r.last_push = now;
         c.dirty = true;
@@ -832,16 +834,16 @@ pub const Controller = struct {
             if (i > 0) try w.writeByte(',');
             const steering: ?bool = if (a.caps) |caps| caps.agent_rssi_steering else null;
             try w.print("{{\"mac\":\"{s}\",\"online\":{s},\"heard_s_ago\":{?d},\"steering\":{s},\"ifaces\":[", .{
-                &macText(a.al_mac),
+                &cmdu.macText(a.al_mac),
                 if (a.silent(now)) "false" else "true",
                 secondsAgo(a.last_heard, now),
                 if (steering) |s| (if (s) "true" else "false") else "null",
             });
-            for (a.ifaces[0..a.n_ifaces], 0..) |m, k| try w.print("{s}\"{s}\"", .{ if (k > 0) "," else "", &macText(m) });
+            for (a.ifaces[0..a.n_ifaces], 0..) |m, k| try w.print("{s}\"{s}\"", .{ if (k > 0) "," else "", &cmdu.macText(m) });
             try w.writeAll("],\"clients\":[");
             for (a.clients[0..a.n_clients], 0..) |cl, k| try w.print(
                 "{s}{{\"mac\":\"{s}\",\"bssid\":\"{s}\",\"rssi\":{?d},\"down_mbps\":{d},\"up_mbps\":{d},\"metrics_s_ago\":{?d}}}",
-                .{ if (k > 0) "," else "", &macText(cl.mac), &macText(cl.bssid), cl.rssi, cl.downlink_mbps, cl.uplink_mbps, secondsAgo(cl.metrics_at, now) },
+                .{ if (k > 0) "," else "", &cmdu.macText(cl.mac), &cmdu.macText(cl.bssid), cl.rssi, cl.downlink_mbps, cl.uplink_mbps, secondsAgo(cl.metrics_at, now) },
             );
             try w.writeAll("]}");
         }
@@ -872,16 +874,16 @@ pub const Controller = struct {
     fn loadAgent(c: *Controller, line: []const u8) !void {
         var fields = std.mem.tokenizeScalar(u8, line, ' ');
         if (!std.mem.eql(u8, fields.next() orelse return error.Empty, "agent")) return error.NotAgent;
-        const a = c.agentOrNew(try parseMac(fields.next() orelse return error.MissingMac)) orelse return error.TableFull;
+        const a = c.agentOrNew(try cmdu.parseMac(fields.next() orelse return error.MissingMac)) orelse return error.TableFull;
         while (fields.next()) |field| {
             if (std.mem.startsWith(u8, field, "if=")) {
                 if (a.n_ifaces < max_ifaces) {
-                    a.ifaces[a.n_ifaces] = try parseMac(field[3..]);
+                    a.ifaces[a.n_ifaces] = try cmdu.parseMac(field[3..]);
                     a.n_ifaces += 1;
                 }
             } else if (std.mem.startsWith(u8, field, "radio=")) {
                 var parts = std.mem.tokenizeScalar(u8, field["radio=".len..], ',');
-                const r = a.radio(try parseMac(parts.next() orelse return error.MissingMac)) orelse continue;
+                const r = a.radio(try cmdu.parseMac(parts.next() orelse return error.MissingMac)) orelse continue;
                 while (parts.next()) |p| {
                     if (std.mem.eql(u8, p, "band=2.4")) r.band = .@"2.4";
                     if (std.mem.eql(u8, p, "band=5")) r.band = .@"5";
@@ -896,22 +898,8 @@ pub const Controller = struct {
     }
 };
 
-/// "aa:bb:cc:dd:ee:ff"
-pub fn macText(m: Mac) [17]u8 {
-    const hex = std.fmt.bytesToHex(m, .lower);
-    var out: [17]u8 = @splat(':');
-    for (0..6) |i| out[i * 3 ..][0..2].* = hex[i * 2 ..][0..2].*;
-    return out;
-}
-
 fn secondsAgo(t: ?Ms, now: Ms) ?i64 {
     return @divTrunc(now - (t orelse return null), std.time.ms_per_s);
-}
-
-fn parseMac(hex: []const u8) !Mac {
-    var m: Mac = undefined;
-    if ((try std.fmt.hexToBytes(&m, hex)).len != 6) return error.BadMac;
-    return m;
 }
 
 // ---------------------------------------------------------------------------
