@@ -314,14 +314,7 @@ const PacketSocket = struct {
         const index_text = try Io.Dir.cwd().readFile(io, try std.fmt.bufPrint(&path_buf, "/sys/class/net/{s}/ifindex", .{ifname}), &buf);
         const ifindex = try std.fmt.parseInt(i32, std.mem.trim(u8, index_text, " \n"), 10);
         const mac_text = try Io.Dir.cwd().readFile(io, try std.fmt.bufPrint(&path_buf, "/sys/class/net/{s}/address", .{ifname}), &buf);
-        var mac: cmdu.Mac = undefined;
-        var hex: [12]u8 = undefined;
-        var n: usize = 0;
-        for (std.mem.trim(u8, mac_text, " \n")) |ch| if (ch != ':' and n < hex.len) {
-            hex[n] = ch;
-            n += 1;
-        };
-        _ = try std.fmt.hexToBytes(&mac, hex[0..n]);
+        const mac = parseMacText(std.mem.trim(u8, mac_text, " \n")) orelse return error.BadMac;
 
         const rc = linux.socket(linux.AF.PACKET, linux.SOCK.RAW | linux.SOCK.CLOEXEC | linux.SOCK.NONBLOCK, proto_be);
         const fd: posix.fd_t = switch (linux.errno(rc)) {
@@ -423,6 +416,15 @@ fn parseEvent(n: ubus.Subscriber.Notification) !?Event {
     return null;
 }
 
+/// Sends one CMDU with one TLV to `agent` under a fresh message id, which it returns.
+fn sendOnce(io: Io, sock: PacketSocket, agent: cmdu.Mac, msg: cmdu.MsgType, tlv: cmdu.Tlv, value: []const u8) !u16 {
+    var mid: u16 = undefined;
+    io.random(std.mem.asBytes(&mid));
+    var tx: [cmdu.max_frame]u8 = undefined;
+    try sock.send(try cmdu.build(&tx, agent, sock.mac, msg, mid, &.{.{ .type = tlv, .value = value }}));
+    return mid;
+}
+
 /// `--steer`: one Client Steering Request, built as the controller builds it,
 /// so the whole path (agent, client, report) can be tested without waiting
 /// for a weak signal. prplMesh certifies steering the same way.
@@ -434,13 +436,8 @@ fn steerOnce(io: Io, sock: PacketSocket, s: Settings, args: []const []const u8) 
         std.debug.print("{s} is not one of this router's BSSes\n", .{args[3]});
         std.process.exit(2);
     };
-    var mid: u16 = undefined;
-    io.random(std.mem.asBytes(&mid));
     const req = cmdu.steeringRequest(from, sta, local.target());
-    var tx: [cmdu.max_frame]u8 = undefined;
-    try sock.send(try cmdu.build(&tx, agent, sock.mac, .client_steering_request, mid, &.{
-        .{ .type = .steering_request, .value = &req },
-    }));
+    const mid = try sendOnce(io, sock, agent, .client_steering_request, .steering_request, &req);
     log.info("asked agent {x} to move {x} to {x} (mid {d})", .{ agent, sta, to, mid });
 }
 
@@ -469,12 +466,7 @@ fn policyOnce(io: Io, sock: PacketSocket, args: []const []const u8) !void {
     for (ruid_args, ruids[0..ruid_args.len]) |text, *m| m.* = macOrExit(text);
     var value: [3 + 9 * controller.max_radios]u8 = undefined;
     const tlv = cmdu.steeringPolicy(&value, ruids[0..ruid_args.len], policy, dbm);
-    var mid: u16 = undefined;
-    io.random(std.mem.asBytes(&mid));
-    var tx: [cmdu.max_frame]u8 = undefined;
-    try sock.send(try cmdu.build(&tx, agent, sock.mac, .multi_ap_policy_config_request, mid, &.{
-        .{ .type = .steering_policy, .value = tlv },
-    }));
+    const mid = try sendOnce(io, sock, agent, .multi_ap_policy_config_request, .steering_policy, tlv);
     log.info("sent steering policy {s} at {d} dBm for {d} radio(s) to agent {x} (mid {d})", .{ args[1], dbm, ruid_args.len, agent, mid });
 }
 
@@ -488,12 +480,7 @@ fn blockOnce(io: Io, sock: PacketSocket, args: []const []const u8) !void {
         std.process.exit(2);
     };
     const value = cmdu.associationControl(bssid, sta, seconds != 0, seconds);
-    var mid: u16 = undefined;
-    io.random(std.mem.asBytes(&mid));
-    var tx: [cmdu.max_frame]u8 = undefined;
-    try sock.send(try cmdu.build(&tx, agent, sock.mac, .client_association_control_request, mid, &.{
-        .{ .type = .client_association_control_request, .value = &value },
-    }));
+    const mid = try sendOnce(io, sock, agent, .client_association_control_request, .client_association_control_request, &value);
     log.info("asked agent {x} to block {x} from {x} for {d} s, 0 = unblock (mid {d})", .{ agent, sta, bssid, seconds, mid });
 }
 
