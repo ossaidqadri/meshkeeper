@@ -106,6 +106,10 @@ How steering decides: [docs/design.md](docs/design.md#steering).
 
 One satellite tested, 5 GHz backhaul only, up to 4 satellites in the table. Multi-AP profile 1, steering between routers but not between bands, WPA2 on the satellite's networks. Messages that need fragmenting aren't supported; none the AX12 sends do.
 
+## Related projects
+
+[Nyx](https://github.com/ossaidqadri/nyx-openwrt) is a modern read-only admin UI for OpenWrt that I made after meshkeeper, for the same setup. It shows clients, radios, logs and services in one place, and runs alongside meshkeeper on a small router.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
