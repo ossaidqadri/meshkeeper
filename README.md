@@ -4,6 +4,10 @@ A tiny EasyMesh (Multi-AP) controller for OpenWrt. It lets a stock-firmware sate
 
 One static Zig binary with no runtime dependencies beyond OpenWrt.
 
+<p align="center">
+  <img src="docs/images/topology.svg" alt="meshkeeper on an OpenWrt router pushes Wi-Fi names and passwords to a stock-firmware satellite over a hidden 5 GHz backhaul" width="860">
+</p>
+
 Background and internals: [why it exists and how it works](docs/design.md), [what we ran into](docs/field-notes.md), [building](docs/building.md).
 
 ## Install with an AI assistant

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <title id="t">meshkeeper topology</title>
+  <desc id="d">An OpenWrt router running meshkeeper pushes its Wi-Fi names and passwords to a stock-firmware satellite over a hidden 5 GHz backhaul, using IEEE 1905 messages.</desc>
+  <style>
+    :root { --bg:#ffffff; --box:#f6f8fa; --line:#8c959f; --text:#1f2328; --muted:#59636e; --accent:#0969da; --good:#1a7f37; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --box:#161b22; --line:#6e7681; --text:#e6edf3; --muted:#9198a1; --accent:#58a6ff; --good:#3fb950; } }
+    .bg { fill:var(--bg); } .box { fill:var(--box); stroke:var(--line); stroke-width:1.5; }
+    .inner { fill:var(--bg); stroke:var(--line); stroke-width:1.2; } .hl { fill:var(--bg); stroke:var(--accent); stroke-width:2; }
+    .t { fill:var(--text); font-size:15px; } .b { font-weight:600; } .m { fill:var(--muted); font-size:12.5px; }
+    .a { fill:var(--accent); font-size:12.5px; font-weight:600; } .g { fill:var(--good); font-size:12.5px; font-weight:600; }
+    .ln { stroke:var(--line); stroke-width:2; fill:none; } .bh { stroke:var(--line); stroke-width:2.5; stroke-dasharray:8 6; fill:none; }
+    .msg { stroke:var(--accent); stroke-width:2.2; fill:none; marker-end:url(#ar); }
+  </style>
+  <defs><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+  <rect class="bg" width="900" height="400"/>
+
+  <rect class="box" x="20" y="150" width="110" height="64" rx="10"/>
+  <text class="t b" x="75" y="187" text-anchor="middle">Internet</text>
+  <path class="ln" d="M130 182 H190"/>
+
+  <rect class="box" x="190" y="60" width="270" height="250" rx="14"/>
+  <text class="t b" x="325" y="90" text-anchor="middle">Main router</text>
+  <text class="m" x="325" y="108" text-anchor="middle">OpenWrt, any board</text>
+  <rect class="inner" x="212" y="126" width="226" height="52" rx="8"/>
+  <text class="t" x="325" y="148" text-anchor="middle">hostapd</text>
+  <text class="m" x="325" y="166" text-anchor="middle">your networks + hidden backhaul</text>
+  <rect class="hl" x="212" y="196" width="226" height="64" rx="8"/>
+  <text class="t b" x="325" y="220" text-anchor="middle">meshkeeper</text>
+  <text class="m" x="325" y="238" text-anchor="middle">one static binary, answers the satellite</text>
+  <text class="m" x="325" y="252" text-anchor="middle">reads /etc/config/wireless</text>
+  <text class="m" x="325" y="290" text-anchor="middle">LAN clients, DHCP, DNS</text>
+
+  <rect class="box" x="640" y="60" width="240" height="250" rx="14"/>
+  <text class="t b" x="760" y="90" text-anchor="middle">Satellite</text>
+  <text class="m" x="760" y="108" text-anchor="middle">stock firmware, e.g. Archer AX12</text>
+  <rect class="inner" x="662" y="126" width="196" height="52" rx="8"/>
+  <text class="t" x="760" y="148" text-anchor="middle">EasyMesh agent</text>
+  <text class="m" x="760" y="166" text-anchor="middle">built in, no OpenWrt port</text>
+  <rect class="inner" x="662" y="196" width="196" height="64" rx="8"/>
+  <text class="t" x="760" y="220" text-anchor="middle">2.4 + 5 GHz radios</text>
+  <text class="m" x="760" y="238" text-anchor="middle">broadcast your SSIDs</text>
+  <text class="m" x="760" y="252" text-anchor="middle">with your passwords</text>
+
+  <path class="bh" d="M460 150 H640"/>
+  <text class="t b" x="550" y="140" text-anchor="middle">5 GHz backhaul</text>
+  <text class="m" x="550" y="168" text-anchor="middle">hidden network, WDS</text>
+
+  <path class="msg" d="M460 226 H638"/>
+  <text class="a" x="550" y="216" text-anchor="middle">IEEE 1905: M1, M2</text>
+  <text class="m" x="550" y="244" text-anchor="middle">SSID + key per radio</text>
+
+  <rect class="bg" x="20" y="336" width="860" height="50" rx="10" stroke="var(--line)" stroke-width="1" fill="var(--box)"/>
+  <text class="g" x="40" y="357">After a power cut</text>
+  <text class="m" x="40" y="376">the satellite searches, meshkeeper sees its probes, opens WPS on the router (auto_wps), you press WPS on the satellite once.</text>
+</svg>
