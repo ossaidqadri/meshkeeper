@@ -2,7 +2,7 @@
 
 A tiny EasyMesh (Multi-AP) controller for OpenWrt. It lets a stock-firmware satellite like the TP-Link Archer AX12 join an OpenWrt main router over Wi-Fi, take the router's network names and passwords, and rejoin by itself after a power cut with one WPS press on the satellite.
 
-One static Zig binary, no runtime dependencies beyond OpenWrt.
+One static Zig binary, no runtime dependencies beyond OpenWrt. Project page: https://meshkeeper.ossaid.workers.dev
 
 > **Pairs with [Nyx](https://github.com/ossaidqadri/nyx-openwrt)**, a plain-language admin UI for the same router. meshkeeper keeps the satellite in the mesh; Nyx is where you manage the router around it ([live demo](https://nyx-openwrt.ossaid.workers.dev/nyx/)). Built and run together on one Archer C6.
 
