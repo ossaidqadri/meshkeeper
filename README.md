@@ -4,28 +4,21 @@ A tiny EasyMesh (Multi-AP) controller for OpenWrt. It lets a stock-firmware sate
 
 One static Zig binary, no runtime dependencies beyond OpenWrt.
 
+> **Pairs with [Nyx](https://github.com/ossaidqadri/nyx-openwrt)**, a plain-language admin UI for the same router. meshkeeper keeps the satellite in the mesh; Nyx is where you manage the router around it ([live demo](https://nyx-openwrt.ossaid.workers.dev/nyx/)). Built and run together on one Archer C6.
+
 <p align="center">
   <img src="docs/images/topology.svg" alt="meshkeeper on an OpenWrt router pushes Wi-Fi names and passwords to a stock-firmware satellite over a hidden 5 GHz backhaul" width="860">
 </p>
 
 More: [how it works](docs/design.md), [what we ran into](docs/field-notes.md), [building](docs/building.md).
 
-## Install with an AI assistant
-
-Paste this into an assistant that can run commands on your computer (Claude Code, Codex, Cursor). It checks everything first and asks before each change.
-
-```
-Install https://github.com/ossaidqadri/meshkeeper on my OpenWrt router.
-Follow docs/install-with-ai.md in that repo. Ask me before every change.
-```
-
-AI agents: follow [docs/install-with-ai.md](docs/install-with-ai.md).
+Prefer an assistant to do the install? Point Claude Code, Codex or Cursor at [docs/install-with-ai.md](docs/install-with-ai.md); it checks first and asks before each change.
 
 ## Tested on, and limits
 
 TP-Link Archer C6 v2 (US) on OpenWrt 25.12.6 as the main router, Archer AX12 (US) v1 on stock firmware 1.5.1 as the satellite, 5 GHz backhaul. Other EasyMesh satellites might work but haven't been tried; reports welcome.
 
-One satellite tested (the table holds 4), 5 GHz backhaul only, Multi-AP profile 1, WPA2 on the satellite's networks. Steering works between routers, not between bands. Messages that need fragmenting aren't supported; none the AX12 sends do.
+Limits: one satellite tested (the table holds 4), 5 GHz backhaul only, Multi-AP profile 1, WPA2 on the satellite's networks, no message fragmenting (the AX12 never needs it).
 
 ## Setup
 
@@ -98,9 +91,9 @@ Set `fronthaul_2g` and `fronthaul_5g` to your own wireless section names (`uci s
 
 `meshkeeper --observe` watches the traffic without sending anything, opening WPS or writing to flash.
 
-## Related projects
+## Contributing
 
-[Nyx](https://github.com/ossaidqadri/nyx-openwrt) is the admin UI I made after this, for the same setup: a plain-language read/write manager for OpenWrt that runs alongside meshkeeper on a small router.
+Reports from other routers and satellites are the most useful thing: open an issue with your board, OpenWrt version, satellite model and `logread -e meshkeeper`. Code changes: see [building](docs/building.md). For the router's own admin page, see [Nyx](https://github.com/ossaidqadri/nyx-openwrt).
 
 ## License
 
