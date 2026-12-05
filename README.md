@@ -52,15 +52,20 @@ Keep `wds '1'`: without it the satellite joins as a plain client and its traffic
 
 ### 2. Install
 
-Take the apk for your router's CPU (`apk --print-arch`) from the release page:
+Add the signed feed for your router's CPU and install:
 
 ```
-apk add --allow-untrusted ./meshkeeper-<version>-<arch>.apk
+arch=$(apk --print-arch)
+wget -O /etc/apk/keys/meshkeeper.rsa.pub https://ossaidqadri.github.io/meshkeeper/$arch/meshkeeper.rsa.pub
+echo https://ossaidqadri.github.io/meshkeeper/$arch/packages.adb >> /etc/apk/repositories.d/customfeeds.list
+apk update && apk add meshkeeper
 ```
+
+`apk upgrade` then picks up new releases. Without the feed, take the apk for your CPU from the release page and `apk add --allow-untrusted ./meshkeeper-<version>-<arch>.apk`.
 
 It creates the `meshkeeper` user, installs the service and starts it. `logread -e meshkeeper` shows what it's doing.
 
-Optional: `luci-app-meshkeeper` adds a Status, Mesh page in LuCI showing every wireless device, which router it's on and how well that router hears it. Install it the same way, then log out of LuCI and back in.
+Optional: `apk add luci-app-meshkeeper` adds a Status, Mesh page in LuCI showing every wireless device, which router it's on and how well that router hears it. Log out of LuCI and back in after.
 
 ### 3. Pair the satellite once
 

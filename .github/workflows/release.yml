@@ -245,3 +245,25 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag dist/*
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The signed apk feed (https://ossaidqadri.github.io/meshkeeper/<arch>/packages.adb): one repo per
+      # CPU on the gh-pages branch, which only ever holds the current release, so it is one orphan commit.
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist-feed  # not merged: the folder name is the CPU
+          pattern: meshkeeper-*
+      - name: Signed apk feed
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          printf '%s\n' "$APK_SIGNING_KEY" > signing.key
+          docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -ec \
+            'apk add --no-cache apk-tools >/dev/null && sh scripts/build-feed.sh dist-feed feed-out signing.key feed/meshkeeper.rsa.pub'
+          rm -f signing.key
+          cd feed-out
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions" -c user.email="actions@users.noreply.github.com" commit -qm "feed $GITHUB_REF_NAME"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" gh-pages
