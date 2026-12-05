@@ -262,6 +262,7 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -ec \
             'apk add --no-cache apk-tools >/dev/null && sh scripts/build-feed.sh dist-feed feed-out signing.key feed/meshkeeper.rsa.pub'
           rm -f signing.key
+          sudo chown -R "$(id -u):$(id -g)" feed-out  # docker wrote it as root
           cd feed-out
           git init -q -b gh-pages
           git add -A
