@@ -1,0 +1,18 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+	"files": {
+		"includes": [
+			"**",
+			"!src/lib/components/ui",
+			"!src/lib/hooks/is-mobile.svelte.ts",
+			"!src/lib/utils.ts",
+			"!static/hairline",
+			"!bun.lock"
+		]
+	},
+	"formatter": { "indentStyle": "tab", "lineWidth": 100 },
+	"javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "none" } },
+	"css": { "parser": { "tailwindDirectives": true }, "formatter": { "enabled": false } },
+	"html": { "experimentalFullSupportEnabled": true }
+}

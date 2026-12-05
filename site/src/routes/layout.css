@@ -1,0 +1,7 @@
+@import 'tailwindcss' source(none);
+@import "tw-animate-css";
+@import "shadcn-svelte/tailwind.css";
+@import "../lib/theme.css";
+
+@source '.';
+@source '../lib/components/ui/{badge,button,card,separator}';
