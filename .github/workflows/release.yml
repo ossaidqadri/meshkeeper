@@ -220,6 +220,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # release-notes.sh reads the commits since the previous tag
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -236,6 +238,10 @@ jobs:
             exit 1
           }
 
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag dist/*
+      - name: Release notes
+        run: |
+          sh scripts/release-notes.sh "$GITHUB_REF_NAME" "**Install:** take the apk for your router's CPU (\`apk --print-arch\`) below and follow the [setup steps](https://github.com/ossaidqadri/meshkeeper#setup). Want an admin page for the router too? See [Nyx](https://github.com/ossaidqadri/nyx-openwrt)." > notes.md
+          cat notes.md
+      - run: gh release create "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag dist/*
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
