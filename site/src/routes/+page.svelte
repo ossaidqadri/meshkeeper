@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Separator } from '#lib/components/ui/separator/index.js';
+	import AgentInstall from '#lib/components/agent-install.svelte';
 	import { type Figure, install, statement, stories } from '#lib/content.js';
 
 	const GITHUB = 'https://github.com/ossaidqadri/meshkeeper';
@@ -302,6 +303,7 @@
 					Pair the satellite once over WPS and it is done. Prefer an assistant to do it?
 					<a class="underline underline-offset-4" href="{GITHUB}/blob/main/docs/install-with-ai.md">Point Claude Code, Codex or Cursor at the install guide</a>.
 				</p>
+				<AgentInstall product="meshkeeper" guide="https://meshkeeper.ossaid.workers.dev/install-with-ai.md" />
 				<Separator class="my-2" />
 				<h3 class="text-xl font-semibold">Honest limits</h3>
 				<div class="flex flex-wrap gap-2">

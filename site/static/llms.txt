@@ -1,0 +1,8 @@
+# meshkeeper
+
+> A tiny EasyMesh (Multi-AP) controller for OpenWrt. Lets a stock-firmware satellite like the TP-Link Archer AX12 join an OpenWrt main router, take its Wi-Fi names and passwords, and rejoin after a power cut.
+
+- [Install with an AI assistant](https://meshkeeper.ossaid.workers.dev/install-with-ai.md): step-by-step guide for an agent; checks first, asks before every change
+- [README](https://github.com/ossaidqadri/meshkeeper#readme): setup, configuration, limits
+- [How it works](https://github.com/ossaidqadri/meshkeeper/blob/main/docs/design.md)
+- [Releases](https://github.com/ossaidqadri/meshkeeper/releases)
